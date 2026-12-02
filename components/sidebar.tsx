@@ -34,19 +34,19 @@ const navigationItems = [
     name: 'Dashboard',
     href: '/dashboard',
     icon: LayoutDashboard,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
   {
     name: 'Tablero de Actividades',
     href: '/kanban',
     icon: Kanban,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
   {
     name: 'Flujos de Trabajo',
     href: '/programs',
     icon: FolderOpen,
-    roles: ['ADMIN']
+    roles: ['ADMIN', 'COORDINADOR']
   },
   {
     name: 'Usuarios',
@@ -58,7 +58,7 @@ const navigationItems = [
     name: 'Agenda de Espacios',
     href: '/spaces',
     icon: Calendar,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
   {
     name: 'Tareas Archivadas',
@@ -70,26 +70,26 @@ const navigationItems = [
     name: 'KPIs y Reportes',
     href: '/reports',
     icon: BarChart3,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
   {
     name: 'Búsqueda',
     href: '/search',
     icon: Search,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
   {
     name: 'Notas Personales',
     href: '/notes',
     icon: BookText,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   },
 
   {
     name: 'Mi Perfil',
     href: '/profile',
     icon: User,
-    roles: ['ADMIN', 'COLABORADOR']
+    roles: ['ADMIN', 'COORDINADOR', 'COLABORADOR']
   }
 ];
 

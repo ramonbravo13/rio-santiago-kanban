@@ -59,10 +59,13 @@ export async function PUT(
 
     // Verificar permisos
     const isAdmin = session.user.role === 'ADMIN';
+    const isCoordinator = session.user.role === 'COORDINADOR';
+    const isCreator = existingTask.creatorId === session.user.id;
     const isAssignee = existingTask.assignees?.some((assignee: any) => assignee.userId === session.user.id);
+    const canManageAssignment = isAdmin || (isCoordinator && isCreator);
 
-    // Solo admin o asignado a la tarea pueden editar
-    if (!isAdmin && !isAssignee) {
+    // Admin, asignado o coordinador creador pueden editar
+    if (!isAdmin && !isAssignee && !(isCoordinator && isCreator)) {
       return NextResponse.json(
         { error: 'Sin permisos para editar esta tarea' },
         { status: 403 }
@@ -76,18 +79,18 @@ export async function PUT(
       taskData.links = Array.isArray(links) && links.length > 0 ? JSON.stringify(links) : null;
     }
 
-    // Admin puede editar todo, colaboradores pueden editar todo excepto assignees y programId
-    let allowedUpdates = taskData;
+    // Admin edita todo; Coordinador creador edita todo excepto archivar; asignados editan todo excepto programId/assignees/archived
+    let allowedUpdates = { ...taskData };
+    if (!canManageAssignment) {
+      delete allowedUpdates.programId;
+    }
     if (!isAdmin) {
-      // Los colaboradores pueden editar todos los campos excepto programId
-      const { programId, ...collaboratorUpdates } = taskData;
-      allowedUpdates = collaboratorUpdates;
       delete allowedUpdates.archived;
     }
 
-    // Manejar actualización de assignees para admins
+    // Manejar actualización de assignees para admin o coordinador creador
     let updatedTask: any;
-    if (isAdmin && assigneeIds !== undefined) {
+    if (canManageAssignment && assigneeIds !== undefined) {
       // Usar transacción para actualizar tarea y assignees
       updatedTask = await prisma.$transaction(async (tx: any) => {
         // Primero actualizar la tarea
@@ -211,7 +214,7 @@ export async function PUT(
     }
 
     // --- Notificaciones por correo para NUEVOS asignados ---
-    if (isAdmin && assigneeIds !== undefined && updatedTask?.assignees) {
+    if (canManageAssignment && assigneeIds !== undefined && updatedTask?.assignees) {
       const oldAssigneeIds = new Set(existingTask.assignees.map((a: any) => a.userId));
       
       const newlyAssignedUsers = updatedTask.assignees
@@ -249,7 +252,7 @@ export async function DELETE(
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user || session.user.role !== 'ADMIN') {
+    if (!session?.user || (session.user.role !== 'ADMIN' && session.user.role !== 'COORDINADOR')) {
       return NextResponse.json(
         { error: 'Acceso denegado' },
         { status: 403 }
@@ -266,6 +269,14 @@ export async function DELETE(
       return NextResponse.json(
         { error: 'Tarea no encontrada' },
         { status: 404 }
+      );
+    }
+
+    // Un coordinador solo puede eliminar tareas que él mismo creó
+    if (session.user.role === 'COORDINADOR' && existingTask.creatorId !== session.user.id) {
+      return NextResponse.json(
+        { error: 'Solo puedes eliminar tareas creadas por ti' },
+        { status: 403 }
       );
     }
 

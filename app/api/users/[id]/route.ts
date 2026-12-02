@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { createAuditLog } from '@/lib/audit';
+import { VALID_ROLES } from '@/lib/roles';
 import bcrypt from 'bcryptjs';
 
 export const dynamic = 'force-dynamic';
@@ -56,7 +57,15 @@ export async function PUT(
     
     if (name !== undefined) updateData.name = name;
     if (email !== undefined) updateData.email = email;
-    if (role !== undefined) updateData.role = role;
+    if (role !== undefined) {
+      if (!VALID_ROLES.includes(role)) {
+        return NextResponse.json(
+          { error: 'Rol de usuario inválido' },
+          { status: 400 }
+        );
+      }
+      updateData.role = role;
+    }
     if (isActive !== undefined) updateData.isActive = isActive;
     
     // Hash password si se proporciona

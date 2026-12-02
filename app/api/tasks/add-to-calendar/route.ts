@@ -37,9 +37,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tarea no encontrada' }, { status: 404 });
     }
 
-    // Verificar permisos: solo colaboradores asignados y admins pueden agregar al calendario
+    // Verificar permisos: colaboradores asignados, creador y admins pueden agregar al calendario
     const canAddToCalendar = 
       session.user.role === 'ADMIN' || 
+      task.creatorId === session.user.id ||
       task.assignees?.some((assignee: any) => assignee.user?.id === session.user.id);
 
     if (!canAddToCalendar) {

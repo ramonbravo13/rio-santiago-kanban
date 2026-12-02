@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { createAuditLog } from '@/lib/audit';
+import { canManagePrograms } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export async function PUT(
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user || session.user.role !== 'ADMIN') {
+    if (!session?.user || !canManagePrograms(session.user.role)) {
       return NextResponse.json(
         { error: 'Acceso denegado' },
         { status: 403 }
@@ -42,7 +43,12 @@ export async function PUT(
 
     // Verificar que el programa existe
     const existingProgram = await prisma.program.findUnique({
-      where: { id: programId }
+      where: { id: programId },
+      include: {
+        userAssignments: {
+          select: { userId: true }
+        }
+      }
     });
 
     if (!existingProgram) {
@@ -50,6 +56,19 @@ export async function PUT(
         { error: 'Programa no encontrado' },
         { status: 404 }
       );
+    }
+
+    // Coordinador solo puede editar los flujos de trabajo que creó o tiene asignados
+    if (session.user.role === 'COORDINADOR') {
+      const isAssignedToProgram = existingProgram.userAssignments.some(
+        (assignment: any) => assignment.userId === session.user.id
+      );
+      if (!isAssignedToProgram) {
+        return NextResponse.json(
+          { error: 'Solo puedes editar los flujos de trabajo creados o asignados a ti' },
+          { status: 403 }
+        );
+      }
     }
 
     const oldValues = {
@@ -73,6 +92,11 @@ export async function PUT(
         status: status as any,
       },
       include: {
+        userAssignments: {
+          select: {
+            userId: true,
+          }
+        },
         _count: {
           select: {
             tasks: true,

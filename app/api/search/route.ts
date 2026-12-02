@@ -93,20 +93,39 @@ export async function GET(request: NextRequest) {
               { expectedDeliverables: { contains: searchTerm, mode: 'insensitive' } }
             ]
           },
+          { archived: false },
           {
-            archived: false
-          },
-          {
-            assigneeId: session.user.id
-          },
-          {
-            program: {
-              userAssignments: {
-                some: {
-                  userId: session.user.id
-                }
+            assignees: {
+              some: {
+                userId: session.user.id
               }
             }
+          }
+        ]
+      };
+    } else if (session.user.role === 'COORDINADOR') {
+      // Los coordinadores pueden buscar en tareas asignadas a ellos o creadas por ellos
+      taskWhereClause = {
+        AND: [
+          {
+            OR: [
+              { name: { contains: searchTerm, mode: 'insensitive' } },
+              { description: { contains: searchTerm, mode: 'insensitive' } },
+              { expectedDeliverables: { contains: searchTerm, mode: 'insensitive' } }
+            ]
+          },
+          { archived: false },
+          {
+            OR: [
+              {
+                assignees: {
+                  some: {
+                    userId: session.user.id
+                  }
+                }
+              },
+              { creatorId: session.user.id }
+            ]
           }
         ]
       };
@@ -187,19 +206,24 @@ export async function GET(request: NextRequest) {
     if (session.user.role === 'COLABORADOR') {
       // Los colaboradores solo pueden buscar comentarios en sus tareas asignadas
       commentWhereClause.task = {
-        AND: [
+        assignees: {
+          some: {
+            userId: session.user.id
+          }
+        }
+      };
+    } else if (session.user.role === 'COORDINADOR') {
+      // Los coordinadores pueden buscar comentarios en tareas asignadas o creadas por ellos
+      commentWhereClause.task = {
+        OR: [
           {
-            assigneeId: session.user.id
-          },
-          {
-            program: {
-              userAssignments: {
-                some: {
-                  userId: session.user.id
-                }
+            assignees: {
+              some: {
+                userId: session.user.id
               }
             }
-          }
+          },
+          { creatorId: session.user.id }
         ]
       };
     }

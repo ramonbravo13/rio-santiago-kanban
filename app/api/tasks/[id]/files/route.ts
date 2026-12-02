@@ -61,10 +61,11 @@ export async function GET(
 
     // Verificar permisos
     const isAdmin = session.user.role === 'ADMIN';
+    const isCreator = task.creatorId === session.user.id;
     const isAssignee = task.assignees?.some((assignee: any) => assignee.userId === session.user.id);
 
-    // Solo admin o asignado a la tarea pueden ver archivos
-    if (!isAdmin && !isAssignee) {
+    // Solo admin, creador o asignado a la tarea pueden ver archivos
+    if (!isAdmin && !isAssignee && !isCreator) {
       return NextResponse.json(
         { error: 'Sin permisos para ver archivos de esta tarea' },
         { status: 403 }
@@ -148,10 +149,11 @@ export async function POST(
 
     // Verificar permisos de escritura
     const isAdmin = session.user.role === 'ADMIN';
+    const isCreator = task.creatorId === session.user.id;
     const isAssignee = task.assignees?.some((assignee: any) => assignee.userId === session.user.id);
 
-    // Solo admin o asignado a la tarea pueden subir archivos
-    if (!isAdmin && !isAssignee) {
+    // Solo admin, creador o asignado a la tarea pueden subir archivos
+    if (!isAdmin && !isAssignee && !isCreator) {
       return NextResponse.json(
         { error: 'Sin permisos para subir archivos a esta tarea' },
         { status: 403 }

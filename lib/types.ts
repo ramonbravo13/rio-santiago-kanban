@@ -2,6 +2,7 @@
 // Definir los tipos de enums manualmente para evitar problemas de importación
 export enum UserRole {
   ADMIN = 'ADMIN',
+  COORDINADOR = 'COORDINADOR',
   COLABORADOR = 'COLABORADOR'
 }
 

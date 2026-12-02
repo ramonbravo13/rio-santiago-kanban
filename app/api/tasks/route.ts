@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { createAuditLog } from '@/lib/audit';
 import { sendTaskAssignedEmail } from '@/lib/email';
+import { canManageTasks } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,51 +26,58 @@ export async function GET(request: NextRequest) {
     const assigneeId = searchParams.get('assigneeId');
     const isArchived = searchParams.get('isArchived');
 
-    let whereClause: any = {
-      archived: isArchived === 'true' ? true : false,
-    };
+    const andConditions: any[] = [
+      { archived: isArchived === 'true' ? true : false },
+    ];
 
     // Filtros según el rol
     if (session.user.role === 'COLABORADOR') {
       // Los colaboradores ven SOLO las tareas donde ellos son asignados
-      whereClause.assignees = {
-        some: {
-          userId: session.user.id
+      andConditions.push({
+        assignees: {
+          some: {
+            userId: session.user.id
+          }
         }
-      };
-      
-      // Si se especifica un programa específico, añadir ese filtro también
-      if (programId) {
-        if (whereClause.AND) {
-          whereClause.AND.push({ programId: programId });
-        } else {
-          whereClause.AND = [
-            { assignees: { some: { userId: session.user.id } } },
-            { programId: programId }
-          ];
-        }
-      }
-    } else if (programId) {
-      // Para administradores, aplicar filtro de programa directamente
-      whereClause.programId = programId;
+      });
+    } else if (session.user.role === 'COORDINADOR') {
+      // Los coordinadores ven tareas donde están asignados O que ellos crearon
+      andConditions.push({
+        OR: [
+          {
+            assignees: {
+              some: {
+                userId: session.user.id
+              }
+            }
+          },
+          {
+            creatorId: session.user.id
+          }
+        ]
+      });
     }
 
     // Aplicar filtros adicionales
+    if (programId) {
+      andConditions.push({ programId });
+    }
+
     if (status) {
-      if (whereClause.AND) {
-        whereClause.AND.push({ status: status });
-      } else {
-        whereClause.status = status;
-      }
+      andConditions.push({ status });
     }
 
     if (assigneeId) {
-      if (whereClause.AND) {
-        whereClause.AND.push({ assignees: { some: { userId: assigneeId } } });
-      } else {
-        whereClause.assignees = { some: { userId: assigneeId } };
-      }
+      andConditions.push({
+        assignees: {
+          some: {
+            userId: assigneeId
+          }
+        }
+      });
     }
+
+    const whereClause: any = { AND: andConditions };
 
     const tasks = await prisma.task.findMany({
       where: whereClause,
@@ -163,7 +171,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user || session.user.role !== 'ADMIN') {
+    if (!session?.user || !canManageTasks(session.user.role)) {
       return NextResponse.json(
         { error: 'Acceso denegado' },
         { status: 403 }

@@ -34,7 +34,7 @@ interface User {
   id: string;
   name: string | null;
   email: string;
-  role: string;
+  role?: string;
   isActive: boolean;
 }
 

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Task, TaskStatus } from '@/lib/types';
+import { canManageTasks } from '@/lib/roles';
 import { KanbanColumn } from './kanban-column';
 import { CreateTaskModal } from './create-task-modal';
 import { EditTaskModal } from './edit-task-modal';
@@ -56,7 +57,7 @@ export function KanbanBoard() {
   }, []);
 
   useEffect(() => {
-    if (session?.user?.role === 'ADMIN') {
+    if (canManageTasks(session?.user?.role)) {
       fetchUsers();
     }
   }, [session?.user?.role]);
@@ -242,7 +243,7 @@ export function KanbanBoard() {
           </SelectContent>
         </Select>
 
-        {session?.user?.role === 'ADMIN' && (
+        {canManageTasks(session?.user?.role) && (
           <Select value={filterAssignee} onValueChange={setFilterAssignee}>
             <SelectTrigger className="w-full sm:w-64">
               <User className="h-4 w-4 mr-2" />
@@ -274,9 +275,9 @@ export function KanbanBoard() {
           </SelectContent>
         </Select>
 
-        {session?.user?.role === 'ADMIN' && (
+        {canManageTasks(session?.user?.role) && (
           <div className="flex gap-2">
-            {filterProgram !== 'all' && (
+            {session?.user?.role === 'ADMIN' && filterProgram !== 'all' && (
               <Button 
                 variant="outline"
                 className="border-amber-300 text-amber-700 hover:bg-amber-50"

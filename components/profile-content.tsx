@@ -24,6 +24,7 @@ import {
   Save
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getRoleLabel, getRoleBadgeVariant } from '@/lib/roles';
 
 interface UserStats {
   totalAssignedTasks: number;
@@ -187,8 +188,11 @@ export function ProfileContent() {
               <h2 className="text-2xl font-bold">{session.user.name || 'Usuario'}</h2>
               <p className="text-muted-foreground">{session.user.email}</p>
               <div className="flex items-center space-x-2">
-                <Badge variant={session.user.role === 'ADMIN' ? 'default' : 'secondary'}>
-                  {session.user.role === 'ADMIN' ? 'Administrador' : 'Colaborador'}
+                <Badge
+                  variant={getRoleBadgeVariant(session.user.role)}
+                  className={session.user.role === 'COORDINADOR' ? 'bg-blue-50 text-blue-700 border-blue-200' : undefined}
+                >
+                  {getRoleLabel(session.user.role)}
                 </Badge>
                 <Badge variant="outline">
                   Activo

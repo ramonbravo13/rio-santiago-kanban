@@ -12,6 +12,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import { canManagePrograms } from '@/lib/roles';
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -71,19 +72,20 @@ export function Header({ onMenuClick }: HeaderProps) {
               </Button>
             </Link>
 
+            {canManagePrograms(session?.user?.role) && (
+              <Link href="/programs">
+                <Button variant="ghost" size="sm">
+                  Flujos de Trabajo
+                </Button>
+              </Link>
+            )}
+
             {session?.user?.role === 'ADMIN' && (
-              <>
-                <Link href="/programs">
-                  <Button variant="ghost" size="sm">
-                    Flujos de Trabajo
-                  </Button>
-                </Link>
-                <Link href="/users">
-                  <Button variant="ghost" size="sm">
-                    Usuarios
-                  </Button>
-                </Link>
-              </>
+              <Link href="/users">
+                <Button variant="ghost" size="sm">
+                  Usuarios
+                </Button>
+              </Link>
             )}
           </nav>
 

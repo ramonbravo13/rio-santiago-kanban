@@ -195,6 +195,7 @@ model Note {
 
 enum UserRole {
   ADMIN
+  COORDINADOR
   COLABORADOR
 }
 

@@ -14,9 +14,15 @@ export default withAuth(
 
     // Verificar permisos de admin para rutas protegidas
     if (req.nextUrl.pathname.startsWith('/users') ||
-        req.nextUrl.pathname.startsWith('/programs') ||
         req.nextUrl.pathname.startsWith('/admin')) {
       if (token?.role !== 'ADMIN') {
+        return NextResponse.redirect(new URL('/dashboard', req.url));
+      }
+    }
+
+    // Flujos de trabajo: accesible para ADMIN y COORDINADOR
+    if (req.nextUrl.pathname.startsWith('/programs')) {
+      if (token?.role !== 'ADMIN' && token?.role !== 'COORDINADOR') {
         return NextResponse.redirect(new URL('/dashboard', req.url));
       }
     }

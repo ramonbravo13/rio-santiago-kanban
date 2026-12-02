@@ -13,12 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Plus, Search, Edit, Trash2, UserCheck, UserX, Mail, Calendar, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AppUserRole, getRoleLabel, getRoleBadgeVariant } from '@/lib/roles';
 
 interface User {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'COLABORADOR';
+  role: AppUserRole;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -38,7 +39,7 @@ export function UserManagement() {
     name: '',
     email: '',
     password: '',
-    role: 'COLABORADOR' as 'ADMIN' | 'COLABORADOR'
+    role: 'COLABORADOR' as AppUserRole
   });
 
   useEffect(() => {
@@ -258,6 +259,7 @@ export function UserManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="COLABORADOR">Colaborador</SelectItem>
+                    <SelectItem value="COORDINADOR">Coordinador</SelectItem>
                     <SelectItem value="ADMIN">Administrador</SelectItem>
                   </SelectContent>
                 </Select>
@@ -291,8 +293,11 @@ export function UserManagement() {
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
                       <h3 className="font-semibold">{user.name || 'Sin nombre'}</h3>
-                      <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
-                        {user.role === 'ADMIN' ? 'Administrador' : 'Colaborador'}
+                      <Badge
+                        variant={getRoleBadgeVariant(user.role)}
+                        className={user.role === 'COORDINADOR' ? 'bg-blue-50 text-blue-700 border-blue-200' : undefined}
+                      >
+                        {getRoleLabel(user.role)}
                       </Badge>
                       <Badge variant={user.isActive ? 'outline' : 'destructive'}>
                         {user.isActive ? 'Activo' : 'Inactivo'}
@@ -409,6 +414,7 @@ export function UserManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="COLABORADOR">Colaborador</SelectItem>
+                  <SelectItem value="COORDINADOR">Coordinador</SelectItem>
                   <SelectItem value="ADMIN">Administrador</SelectItem>
                 </SelectContent>
               </Select>

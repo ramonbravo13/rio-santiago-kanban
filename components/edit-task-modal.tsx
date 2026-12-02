@@ -37,7 +37,7 @@ interface User {
   id: string;
   name: string | null;
   email: string;
-  role: string;
+  role?: string;
   isActive: boolean;
 }
 
@@ -65,6 +65,9 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
   });
 
   const isAdmin = session?.user?.role === 'ADMIN';
+  const isCoordinator = session?.user?.role === 'COORDINADOR';
+  const isCreator = task.creatorId === session?.user?.id;
+  const canManageAssignment = isAdmin || (isCoordinator && isCreator);
   const isAssignee = task.assignees?.some(assignee => assignee.user?.id === session?.user?.id);
 
   useEffect(() => {
@@ -84,11 +87,11 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
       setDueDate(task.dueDate ? new Date(task.dueDate) : undefined);
       setLinks(task.links || []);
       
-      if (isAdmin) {
+      if (canManageAssignment) {
         fetchUsers();
       }
     }
-  }, [isOpen, task, isAdmin]);
+  }, [isOpen, task, canManageAssignment]);
 
   const fetchUsers = async () => {
     try {
@@ -122,8 +125,8 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
           ...formData,
           dueDate: dueDate?.toISOString(),
           links: links.filter(link => link.url?.trim()),
-          assigneeIds: isAdmin ? formData.assigneeIds : undefined,
-          leaderIds: isAdmin ? formData.leaderIds : undefined,
+          assigneeIds: canManageAssignment ? formData.assigneeIds : undefined,
+          leaderIds: canManageAssignment ? formData.leaderIds : undefined,
         }),
       });
 
@@ -244,8 +247,8 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
             </div>
           </div>
 
-          {/* Flujo de Trabajo - solo admin puede cambiar */}
-          {isAdmin && (
+          {/* Flujo de Trabajo - admin o coordinador creador puede cambiar */}
+          {canManageAssignment && (
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-700">
                 Flujo de Trabajo
@@ -268,8 +271,8 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
             </div>
           )}
 
-          {/* Responsables - solo admin puede cambiar */}
-          {isAdmin && (
+          {/* Responsables - admin o coordinador creador puede cambiar */}
+          {canManageAssignment && (
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-700">
                 Responsables
@@ -447,10 +450,10 @@ export function EditTaskModal({ isOpen, onClose, onTaskUpdated, task, programs }
           </div>
 
           {/* Información de permisos */}
-          {!isAdmin && (
+          {!canManageAssignment && (
             <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
               <p className="text-sm text-blue-800">
-                <strong>Nota:</strong> Como colaborador, puedes editar la información de la tarea pero no cambiar el flujo de trabajo ni los responsables.
+                <strong>Nota:</strong> Puedes editar la información de la tarea, pero solo el administrador o quien creó la tarea puede cambiar el flujo de trabajo o los responsables.
               </p>
             </div>
           )}

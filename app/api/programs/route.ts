@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { createAuditLog } from '@/lib/audit';
+import { canManagePrograms } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,15 @@ export async function GET(request: NextRequest) {
 
     let programs;
 
-    if (session.user.role === 'ADMIN') {
-      // Admin puede ver todos los programas
+    if (canManagePrograms(session.user.role)) {
+      // Admin y Coordinador pueden ver todos los flujos de trabajo
       programs = await prisma.program.findMany({
         include: {
+          userAssignments: {
+            select: {
+              userId: true,
+            }
+          },
           _count: {
             select: {
               tasks: true,
@@ -91,7 +97,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user || session.user.role !== 'ADMIN') {
+    if (!session?.user || !canManagePrograms(session.user.role)) {
       return NextResponse.json(
         { error: 'Acceso denegado' },
         { status: 403 }
@@ -115,6 +121,24 @@ export async function POST(request: NextRequest) {
         startDate: new Date(startDate),
         endDate: new Date(endDate),
         status: status || 'ACTIVO',
+        userAssignments: {
+          create: {
+            userId: session.user.id,
+          }
+        }
+      },
+      include: {
+        userAssignments: {
+          select: {
+            userId: true,
+          }
+        },
+        _count: {
+          select: {
+            tasks: true,
+            userAssignments: true,
+          }
+        }
       }
     });
 

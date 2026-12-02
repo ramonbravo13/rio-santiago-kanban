@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { VALID_ROLES } from '@/lib/roles';
 import bcrypt from 'bcryptjs';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -12,6 +13,13 @@ export async function POST(request: NextRequest) {
     if (!email || !password || !name || !role) {
       return NextResponse.json(
         { error: 'Faltan datos requeridos' },
+        { status: 400 }
+      );
+    }
+
+    if (!VALID_ROLES.includes(role)) {
+      return NextResponse.json(
+        { error: 'Rol de usuario inválido' },
         { status: 400 }
       );
     }

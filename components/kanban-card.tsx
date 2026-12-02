@@ -143,11 +143,16 @@ export function KanbanCard({ task, onStatusChange, onDelete, onEdit, onTaskUpdat
     setLocalProgress(task.progressPercentage || 0);
   }, [task.progressPercentage]);
 
+  const isAdmin = session?.user?.role === 'ADMIN';
+  const isCoordinator = session?.user?.role === 'COORDINADOR';
+  const isCreator = task.creatorId === session?.user?.id;
+
   const canEdit = 
-    session?.user?.role === 'ADMIN' || 
+    isAdmin || 
+    (isCoordinator && isCreator) ||
     task.assignees?.some(assignee => assignee.user?.id === session?.user?.id);
 
-  const canDelete = session?.user?.role === 'ADMIN';
+  const canDelete = isAdmin || (isCoordinator && isCreator);
 
   const isReadOnly = session?.user?.role === 'COLABORADOR' && !canEdit;
 
@@ -168,7 +173,7 @@ export function KanbanCard({ task, onStatusChange, onDelete, onEdit, onTaskUpdat
   };
 
   const handleDelete = async () => {
-    if (session?.user?.role !== 'ADMIN') return;
+    if (!canDelete) return;
 
     if (!confirm(`¿Estás seguro de que quieres eliminar la tarea "${task.name}" permanentemente?`)) return;
 

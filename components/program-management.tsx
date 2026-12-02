@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Plus, Search, Edit, Trash2, Calendar, Users, CheckSquare, FolderOpen, Target } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { canManagePrograms } from '@/lib/roles';
 
 interface Program {
   id: string;
@@ -25,6 +26,9 @@ interface Program {
   status: 'ACTIVO' | 'CERRADO' | 'CANCELADO';
   createdAt: string;
   updatedAt: string;
+  userAssignments?: Array<{
+    userId: string;
+  }>;
   _count: {
     tasks: number;
     userAssignments: number;
@@ -33,6 +37,13 @@ interface Program {
 
 export function ProgramManagement() {
   const { data: session } = useSession();
+  const isAdmin = session?.user?.role === 'ADMIN';
+  const isCoordinator = session?.user?.role === 'COORDINADOR';
+  const canCreateProgram = canManagePrograms(session?.user?.role);
+
+  const canEditProgram = (program: Program) =>
+    isAdmin ||
+    (isCoordinator && !!program.userAssignments?.some((a) => a.userId === session?.user?.id));
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -265,7 +276,7 @@ export function ProgramManagement() {
           </Select>
         </div>
 
-        {session?.user?.role === 'ADMIN' && (
+        {canCreateProgram && (
           <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
             <DialogTrigger asChild>
               <Button className="ceti-button-primary">
@@ -376,37 +387,41 @@ export function ProgramManagement() {
                   <p className="text-sm text-muted-foreground">{program.description}</p>
                 </div>
                 
-                {session?.user?.role === 'ADMIN' && (
+                {(canEditProgram(program) || isAdmin) && (
                   <div className="flex items-center space-x-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => openEditModal(program)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
+                    {canEditProgram(program) && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => openEditModal(program)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    )}
                     
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="icon">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>¿Eliminar flujo de trabajo?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta acción no se puede deshacer. Se eliminará el flujo de trabajo y todas las tareas asociadas.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleDeleteProgram(program.id)}>
-                            Eliminar
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    {isAdmin && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="icon">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>¿Eliminar flujo de trabajo?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta acción no se puede deshacer. Se eliminará el flujo de trabajo y todas las tareas asociadas.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteProgram(program.id)}>
+                              Eliminar
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
                   </div>
                 )}
               </div>
@@ -561,7 +576,7 @@ export function ProgramManagement() {
                 ? 'No hay flujos de trabajo que coincidan con los filtros seleccionados.' 
                 : 'Aún no hay flujos de trabajo registrados.'}
             </p>
-            {session?.user?.role === 'ADMIN' && (
+            {canCreateProgram && (
               <Button onClick={() => setIsCreateModalOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Crear Primer Flujo de Trabajo

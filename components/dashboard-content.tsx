@@ -16,6 +16,7 @@ import {
   FileText
 } from 'lucide-react';
 import { KPIData } from '@/lib/types';
+import { canManagePrograms } from '@/lib/roles';
 import Link from 'next/link';
 
 export function DashboardContent() {
@@ -105,7 +106,7 @@ export function DashboardContent() {
               Ver Tablero
             </Button>
           </Link>
-          {session?.user?.role === 'ADMIN' && (
+          {canManagePrograms(session?.user?.role) && (
             <Link href="/programs">
               <Button variant="outline">
                 <BarChart3 className="h-4 w-4 mr-2" />

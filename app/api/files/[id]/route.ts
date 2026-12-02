@@ -71,12 +71,13 @@ export async function DELETE(
     // Verificar permisos
     const isAdmin = session.user.role === 'ADMIN';
     const isUploader = file.uploadedById === session.user.id;
+    const isTaskCreator = file.task.creatorId === session.user.id;
     const isTaskAssignee = file.task.assignees?.some((assignee: any) => assignee.userId === session.user.id);
     const isInProgram = file.task.program.userAssignments.some(
       (assignment: any) => assignment.userId === session.user.id
     );
 
-    if (!isAdmin && !isUploader && !isTaskAssignee && !isInProgram) {
+    if (!isAdmin && !isUploader && !isTaskCreator && !isTaskAssignee && !isInProgram) {
       return NextResponse.json(
         { error: 'Sin permisos para eliminar este archivo' },
         { status: 403 }
@@ -181,12 +182,13 @@ export async function GET(
 
     // Verificar permisos
     const isAdmin = session.user.role === 'ADMIN';
+    const isTaskCreator = file.task.creatorId === session.user.id;
     const isTaskAssignee = file.task.assignees?.some((assignee: any) => assignee.userId === session.user.id);
     const isInProgram = file.task.program.userAssignments.some(
       (assignment: any) => assignment.userId === session.user.id
     );
 
-    if (!isAdmin && !isTaskAssignee && !isInProgram) {
+    if (!isAdmin && !isTaskCreator && !isTaskAssignee && !isInProgram) {
       return NextResponse.json(
         { error: 'Sin permisos para ver este archivo' },
         { status: 403 }
